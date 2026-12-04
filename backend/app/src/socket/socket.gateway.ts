@@ -14,7 +14,12 @@ import { TokenService } from '../auth/token.service.js';
 import type { AuthenticatedUser } from '../auth/types.js';
 import type { AuthenticationTimers } from '../auth/types.js';
 
-@WebSocketGateway()
+@WebSocketGateway({
+  cors: {
+    origin: 'http://localhost:5173',
+    credentials: true,
+  },
+})
 export class SocketGateway implements
   OnGatewayInit,
   OnGatewayConnection,
@@ -86,14 +91,21 @@ export class SocketGateway implements
 
   afterInit(server: Server): void {
     server.use(async (client, next) => {
+      console.log("Handshake received");
+
       try {
         const token = client.handshake.auth?.token;
+
+        console.log("Has token:", Boolean(token));
 
         client.data.user =
           await this.tokenService.verifyAccessToken(token);
 
+        console.log("Authentication successful");
+
         next();
-      } catch {
+      } catch (error) {
+        console.error("Authentication failed:", error);
         next(new Error('Unauthorized'));
       }
     });
