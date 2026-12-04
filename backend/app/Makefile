@@ -4,7 +4,7 @@ endif
 
 .PHONY: all npmi pgenrate pstudio up logs stop down fclean
 
-all: npmi pgenrate up
+all: pgenrate up
 
 build: 
 	npm run build
@@ -20,7 +20,7 @@ pstudio:
 	npx prisma studio
 
 up:
-	docker compose up -d
+	docker compose up -d --build --renew-anon-volumes backend
 
 logs:
 	docker compose logs -f backend
