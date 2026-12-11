@@ -4,12 +4,14 @@ export type UserSummaryRecord = {
   id: number;
   username: string;
   eloRating: number;
+  avatarUrl: string | null;
 };
 
 export type UserSummary = {
   userId: number;
   username: string;
-  rating: number;
+  eloRating: number;
+  avatarUrl: string | null;
 };
 
 export type RequestRecord = {
@@ -38,7 +40,8 @@ export function toUserSummary(user: UserSummaryRecord): UserSummary {
   return {
     userId: user.id,
     username: user.username,
-    rating: user.eloRating,
+    eloRating: user.eloRating,
+    avatarUrl: user.avatarUrl || null,
   };
 }
 

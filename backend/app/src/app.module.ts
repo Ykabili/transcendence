@@ -11,6 +11,11 @@ import { RoomsModule } from './rooms/rooms.module.js';
 import { FriendsModule } from './friends/friends.module.js';
 import { SocketModule } from './socket/socket.module.js';
 import { PracticeModule } from './practice/practice.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { MatchesModule } from './matches/matches.module.js';
+import { MailModule } from './mail/mail.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
+import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
@@ -26,6 +31,11 @@ import { PracticeModule } from './practice/practice.module.js';
     RoomsModule,
     SocketModule,
     PracticeModule,
+    NotificationsModule,
+    MatchesModule,
+    MailModule,
+    ScheduleModule.forRoot(),
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

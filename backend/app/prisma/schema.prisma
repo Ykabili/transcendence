@@ -26,6 +26,11 @@ enum FriendshipStatus {
   BLOCKED
 }
 
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model User {
   id               Int           @id @default(autoincrement())
   username         String        @unique
@@ -40,12 +45,34 @@ model User {
   refreshTokenHash String?
   createdAt        DateTime      @default(now())
 
+  emailVerifiedAt DateTime?
+  authTokens      AuthToken[]
+
   requestedFriends    Friendship[]       @relation("Requested")
   receivedFriends     Friendship[]       @relation("Received")
   createdParagraphs   Paragraph[]        @relation("ParagraphCreator")
   ownedRooms          Room[]             @relation("RoomOwner")
   roomMemberships     RoomParticipant[]
   matchParticipations MatchParticipant[]
+
+  // Notification relationships
+  receivedNotifications Notification[] @relation("ReceivedNotifications")
+  sentNotifications     Notification[] @relation("SentNotifications")
+}
+
+model AuthToken {
+  id          Int              @id @default(autoincrement())
+  userId      Int
+  tokenHash   String           @unique
+  purpose     AuthTokenPurpose
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, consumedAt])
+  @@index([expiresAt])
 }
 
 model Friendship {
@@ -141,7 +168,7 @@ model RoomParticipant {
 
 model Match {
   id            Int         @id @default(autoincrement())
-  roomId        Int
+  roomId        Int?
   paragraphId   Int?
   paragraphText String
   maxTime       Int
@@ -150,7 +177,7 @@ model Match {
   endedAt       DateTime?
   winnerId      Int?
 
-  room           Room               @relation("RoomMatches", fields: [roomId], references: [id])
+  room           Room?              @relation("RoomMatches", fields: [roomId], references: [id])
   paragraph      Paragraph?         @relation(fields: [paragraphId], references: [id])
   currentForRoom Room?              @relation("CurrentMatch")
   participants   MatchParticipant[]
@@ -169,4 +196,33 @@ model MatchParticipant {
   user  User  @relation(fields: [userId], references: [id])
 
   @@unique([matchId, userId])
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  ROOM_INVITE
+}
+
+enum NotificationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Notification {
+  id          Int                 @id @default(autoincrement())
+  recipientId Int
+  senderId    Int
+  type        NotificationType
+  referenceId Int?
+  roomId      Int?
+  status      NotificationStatus?
+  isRead      Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+
+  recipient User @relation("ReceivedNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender    User @relation("SentNotifications", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, isRead])
 }

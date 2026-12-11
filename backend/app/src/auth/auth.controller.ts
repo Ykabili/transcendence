@@ -16,7 +16,13 @@ import { AuthGuard } from './auth.guard.js';
 // import { AdminGuard } from './admin.guard.js';
 import type { AuthenticatedRequest, GoogleAuthenticatedRequest } from './types.js';
 import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
+import { VerifyEmailDto } from './dto/verify-email.dto.js';
+import { ResendVerificationDto } from './dto/resend-verification.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { Throttle, ThrottlerGuard, } from '@nestjs/throttler';
 import { use } from 'passport';
+
 
 @Controller('auth')
 export class AuthController {
@@ -45,6 +51,9 @@ export class AuthController {
       `${process.env.FRONTEND_URL}/auth/google/callback`,
     );
   }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('signup')
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
@@ -52,9 +61,73 @@ export class AuthController {
     @Body() dto: SignupDto,
   ) {
     await this.authService.signup(dto);
-    return { "message": "Account created successfully. Please sign in.", };
+    return {
+      message: 'Check your email to verify your account.',
+    };
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('verify-email')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async verifyEmail(
+    @Body() dto: VerifyEmailDto,
+  ) {
+    await this.authService.verifyEmail(dto);
+
+    return {
+      message: 'Email verified successfully.',
+    };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post('resend-verification')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  async resendVerification(
+    @Body() dto: ResendVerificationDto,
+  ) {
+    await this.authService.resendVerification(dto);
+
+    return {
+      message: 'If eligible, a verification email will be sent.',
+    };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post('forgot-password')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+  ) {
+    await this.authService.forgotPassword(dto);
+
+    return {
+      message: 'If an eligible account exists, a password reset link will be sent to your email.',
+    };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('reset-password')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+  ) {
+    await this.authService.resetPassword(dto);
+
+    return {
+      message: 'Password reset successfully.',
+    };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('signin')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
@@ -94,10 +167,13 @@ export class AuthController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async logout(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.logout(req.cookies?.refresh_token);
+    await this.authService.logout(
+      req.cookies?.refresh_token,
+      req.user.id,
+    );
 
     res.clearCookie('access_token', {
       httpOnly: true,
@@ -128,4 +204,3 @@ export class AuthController {
     });
   }
 }
-

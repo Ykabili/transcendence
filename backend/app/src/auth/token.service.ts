@@ -63,6 +63,7 @@ export class TokenService {
             select: {
                 id: true,
                 status: true,
+                role: true,
             },
         });
 
@@ -84,7 +85,7 @@ export class TokenService {
 
         return {
             id: user.id,
-            elor: payload.elor,
+            elor: user.role === 'ADMIN' ? 'N' : 'R',
             exp: payload.exp,
         };
     }
